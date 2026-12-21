@@ -1,11 +1,10 @@
 cmake_minimum_required(VERSION 3.23)
 
-project(epoll1)
+project(epoll)
 
 # GoogleTest requires at least C++17
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 
 add_executable(multiclientServer)
 target_sources(multiclientServer
@@ -62,6 +61,26 @@ endforeach()
 
 target_link_libraries(server_test PRIVATE GTest::gmock_main)
 target_link_libraries(client_test PRIVATE GTest::gmock_main)
+
+option(EPOLL1_ENABLE_ASAN "Enable AddressSanitizer" OFF)
+
+if(EPOLL1_ENABLE_ASAN)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    message(FATAL_ERROR "AddressSanitizer requires GCC or Clang")
+  endif()
+
+  foreach(target multiclientServer client1 client2 server_test client_test)
+    target_compile_options(${target} PRIVATE
+      -g
+      -O1
+      -fsanitize=address
+      -fno-omit-frame-pointer
+    )
+    target_link_options(${target} PRIVATE
+      -fsanitize=address
+    )
+  endforeach()
+endif()
 
 include(GoogleTest)
 
