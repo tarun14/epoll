@@ -62,9 +62,10 @@ endforeach()
 target_link_libraries(server_test PRIVATE GTest::gmock_main)
 target_link_libraries(client_test PRIVATE GTest::gmock_main)
 
-option(EPOLL1_ENABLE_ASAN "Enable AddressSanitizer" OFF)
+option(EPOLL_ENABLE_ASAN "Enable AddressSanitizer" OFF)
+option(EPOLL_ENABLE_CLANG_TIDY "Run clang-tidy during builds" OFF)
 
-if(EPOLL1_ENABLE_ASAN)
+if(EPOLL_ENABLE_ASAN)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     message(FATAL_ERROR "AddressSanitizer requires GCC or Clang")
   endif()
@@ -78,6 +79,16 @@ if(EPOLL1_ENABLE_ASAN)
     )
     target_link_options(${target} PRIVATE
       -fsanitize=address
+    )
+  endforeach()
+endif()
+
+if(EPOLL_ENABLE_CLANG_TIDY)
+  find_program(CLANG_TIDY_EXE NAMES clang-tidy REQUIRED)
+
+  foreach(target multiclientServer client1 client2 server_test client_test)
+    set_property(TARGET ${target} PROPERTY CXX_CLANG_TIDY
+      "${CLANG_TIDY_EXE}"
     )
   endforeach()
 endif()
